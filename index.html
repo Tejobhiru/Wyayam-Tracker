@@ -145,7 +145,7 @@ const home = () => {
   return `<h1>${date === today() ? 'Today' : nice(date)}</h1>
   <label for="date">Workout date</label><input type="date" id="date" value="${date}" max="${today()}">
   <p>${k ? `${sets ? sets + ' sets, ' : ''}about ${k} kcal` : '<span class="dim">Nothing logged yet</span>'}</p>
-  ${S.rows.length ? '' : `<div class="note"><b>Bring in your old table</b><p class="small">Choose the workout-history.csv file.</p><button class="full" style="background:var(--bg)" data-act="import">Choose file</button></div>`}
+  ${S.rows.length ? '' : `<div class="note"><b>Bring in your old table</b><p class="small">Choose the workout-history.csv file.</p><button class="full" style="background:var(--bg)" data-act="import">Choose file</button><button class="full" style="background:var(--bg)" data-go="paste">Paste it instead</button></div>`}
   ${stale ? '<div class="note">Time for a backup.<button class="full" style="background:var(--bg)" data-act="backup">Back up now</button></div>' : ''}
   <div class="grid">${DAYS.map(d => {
     const names = S.exercises.filter(e => e.day === d && !e.hidden).map(e => e.name);
@@ -249,8 +249,8 @@ const installed = () => matchMedia('(display-mode: standalone)').matches || navi
 const settings = () => `<h1>Settings</h1>
   ${installEvt && !installed() ? '<button class="main" data-act="install">Install on this phone</button>' : ''}
   <h2>Your log</h2>
-  <button class="full" data-act="backup">Back up to a file</button><button class="full" data-act="import">Import or restore a file</button><button class="full" data-go="days">Delete one day</button>
-  <p class="dim small">${S.lastBackup ? 'Last backup: ' + nice(S.lastBackup) + '. ' : 'No backup yet. '}Your log is stored only on this phone. Clearing Chrome's site data or uninstalling can erase it, so keep a backup in Drive.</p>
+  <button class="full" data-act="backup">Back up to a file</button><button class="full" data-act="import">Import or restore a file</button><button class="full" data-go="paste">Paste data</button><button class="full" data-go="days">Delete one day</button>
+  <p class="dim small">${S.lastBackup ? 'Last backup: ' + nice(S.lastBackup) + '. ' : 'No backup yet. '}Your log is stored only on this phone. Clearing your browser's site data or uninstalling can erase it, so keep a backup in Drive.</p>
   <h2>Your details</h2>${profileForm(S.profile)}<button class="full" data-act="profile">Save details</button>
   <h2>How calories are estimated</h2>
   <p class="small">Lifting counts ${MIN_PER_SET} minutes per set, including rest, at ${MET_LIFT} METs (${MET_HEAVY} for deadlifts and squats). Cardio uses your minutes and effort. The MET values come from the 2024 Adult Compendium of Physical Activities.</p>
@@ -266,14 +266,14 @@ const draw = () => {
   const raw = location.hash.slice(1) || 'home', i = raw.indexOf('/'), page = i < 0 ? raw : raw.slice(0, i);
   let arg = ''; try { arg = i < 0 ? '' : decodeURIComponent(raw.slice(i + 1)); } catch (e) {}
   if (raw !== seen) edit = null;
-  const V = { home, day: () => DAYS.includes(arg) ? day(arg) : home(), ex: () => exercise(arg), add: () => DAYS.includes(arg) ? addEx(arg) : home(), cardio: () => arg ? cardioForm(arg) : cardio(), progress, p: () => detail(arg), settings, days: daysList };
+  const V = { home, day: () => DAYS.includes(arg) ? day(arg) : home(), ex: () => exercise(arg), add: () => DAYS.includes(arg) ? addEx(arg) : home(), cardio: () => arg ? cardioForm(arg) : cardio(), progress, p: () => detail(arg), settings, days: daysList, paste };
   app.innerHTML = S.profile ? (V[page] || home)() : setup();
   if (page === 'p' && S.profile) chart(arg);
-  const tab = ['progress', 'p'].includes(page) ? 'progress' : ['settings', 'days'].includes(page) ? 'settings' : 'home';
+  const tab = ['progress', 'p'].includes(page) ? 'progress' : ['settings', 'days', 'paste'].includes(page) ? 'settings' : 'home';
   $('#nav').innerHTML = S.profile ? [['home', 'Log'], ['progress', 'Progress'], ['settings', 'Settings']].map(([h, t]) => `<button data-go="${h}"${h === tab ? ' aria-current="page"' : ''}>${t}</button>`).join('') : '';
   if (raw !== seen) scrollTo(0, 0); seen = raw;
 };
-addEventListener('hashchange', draw);
+addEventListener('hashchange', () => { const l = takeLink(); draw(); if (l) runLink(); });
 addEventListener('resize', () => { const h = location.hash; if (h.startsWith('#p/')) chart(decodeURIComponent(h.slice(3))); });
 
 // ---------- CSV backup and import ----------
@@ -307,6 +307,16 @@ const importCSV = t => {
 };
 const picker = document.createElement('input'); picker.type = 'file'; picker.hidden = true; picker.id = 'picker'; document.body.append(picker);
 picker.onchange = async () => { const f = picker.files[0]; if (f) importCSV(await f.text()); picker.value = ''; };
+// History can also arrive as a link or pasted text: "#load/" + compressed CSV. Nothing after # is sent to a server.
+const unpack = async s => { const b = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+const loadText = async s => {
+  const m = s.match(/#load\/([\w-]+)/);
+  try { importCSV(m ? await unpack(m[1]) : s.trim()); } catch (e) { toast('That text is incomplete. Copy it again.'); }
+};
+let waiting = null;
+const takeLink = () => { if (!location.hash.startsWith('#load/')) return false; waiting = location.hash; history.replaceState(null, '', '#home'); return true; };
+const runLink = async () => { if (!waiting || !S.profile) return; const w = waiting; waiting = null; if (confirm('Add your workout history to this app?')) await loadText(w); };
+const paste = () => `${head('Paste data', 'settings')}<label for="paste">Paste the copied history here</label><textarea id="paste" rows="5" style="width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px"></textarea><button class="main" data-act="paste">Add to my log</button>`;
 const backup = async () => {
   const f = new File([toCSV()], `workout-backup-${today()}.csv`, { type: 'text/csv' });
   try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'Workout backup' });
@@ -325,7 +335,7 @@ const ACT = {
     if (!(p.age >= 13 && p.age <= 100)) return fail('Enter your age in years');
     if (!(p.weight >= 30 && p.weight <= 250)) return fail('Enter your body weight in kg');
     if (!(p.height >= 120 && p.height <= 230)) return fail('Enter your height in cm');
-    const first = !S.profile; S.profile = p; if (save()) { navigator.storage?.persist?.(); draw(); if (!first) toast('Saved'); }
+    const first = !S.profile; S.profile = p; if (save()) { navigator.storage?.persist?.(); draw(); if (!first) toast('Saved'); runLink(); }
   },
   set() {
     const ex = arg(), e = find(ex), w = num($('#w').value), reps = num($('#reps').value);
@@ -356,6 +366,7 @@ const ACT = {
   delcardio(b) { if (!confirm('Delete this cardio entry?')) return; S.rows.splice(+b.dataset.n, 1); save(); draw(); },
   delday(b) { if (!confirm(`Delete everything logged on ${nice(b.dataset.d)}?`)) return; S.rows = S.rows.filter(r => !(r.date === b.dataset.d && r.src === 'app')); save(); draw(); toast('Day deleted'); },
   wipe() { if (!confirm('Delete your details and every workout on this phone? This cannot be undone without a backup.')) return; try { localStorage.removeItem(KEY); } catch (e) {} location.hash = ''; location.reload(); },
+  async paste() { const v = $('#paste').value; if (!v.trim()) return toast('Nothing pasted yet'); await loadText(v); if (S.rows.length) go('home'); },
   backup, import() { picker.click(); },
   async install() { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice; draw(); },
 };
@@ -372,7 +383,7 @@ document.addEventListener('input', ev => { if (ev.target.id === 'remark') { find
 
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (location.hash === '#settings') draw(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-draw();
+takeLink(); draw(); runLink();
 }
 </script>
 </body>
