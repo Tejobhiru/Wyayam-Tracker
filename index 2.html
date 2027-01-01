@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wyayam tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#111111">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f4f4f4);--dim:light-dark(#595959,#b0b0b0);--soft:light-dark(#efefef,#222);--line:light-dark(#d5d5d5,#3a3a3a);--good:light-dark(#0b6b34,#5fd08c);--bad:light-dark(#b3261e,#ff8a80);--mark:light-dark(#1f6fd6,#5b9bee);--Pull:light-dark(#c42b21,#f0655a);--Push:light-dark(#1a5fb8,#4d94ea);--Arms:light-dark(#d9a300,#c99700);--Legs:light-dark(#1b7a3d,#2fa35c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:auto;padding:16px 16px 100px}
+h1{font-size:28px;line-height:1.1;margin:0}h2{font-size:19px;margin:28px 0 8px}p{margin:8px 0}
+.dim{color:var(--dim)}.small{font-size:15px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:14px;min-height:48px;padding:10px 16px;background:var(--soft);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+input,select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+label{display:block;margin:14px 0 4px;font-size:15px;color:var(--dim)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}.top>button{width:48px;padding:0;font-size:24px;flex:none}.top h1{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column;justify-content:space-between;text-align:left;min-height:132px;padding:16px;border-radius:18px;font-size:21px;font-weight:700;line-height:1.15;width:100%}
+.tile small{font-size:15px;font-weight:500;line-height:1.3}
+.wide{min-height:92px;margin-top:12px}
+.Pull{background:#c42b21;color:#fff}.Push{background:#1a5fb8;color:#fff}.Arms{background:#f2c200;color:#111}.Legs{background:#1b7a3d;color:#fff}.Cardio{background:var(--ink);color:var(--bg)}
+.main{background:var(--ink);color:var(--bg);font-weight:700;font-size:19px;width:100%;min-height:60px;margin-top:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}
+.row>:last-child{text-align:right;flex:none}
+.step{display:grid;grid-template-columns:60px 1fr 60px;gap:8px}.step button{font-size:26px;padding:0;min-height:64px}.step input{text-align:center;font-size:30px;font-weight:700;min-height:64px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{flex:1}.pick [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.note{background:var(--soft);border-radius:14px;padding:12px 14px;margin:14px 0}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.err{color:var(--bad);font-size:15px;min-height:22px;margin:8px 0 0}
+.full{width:100%;margin-top:10px}
+nav{z-index:2;position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:140px;background:none;padding:10px 2px;font-size:15px}nav [aria-current]{background:var(--soft);font-weight:700}
+#toast{z-index:3;position:fixed;left:16px;right:16px;bottom:84px;max-width:528px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;text-align:center;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1;pointer-events:auto}#toast button{min-height:44px;margin:-6px -6px -6px 14px;padding:4px 18px;background:var(--bg);color:var(--ink);font-weight:700}
+svg{display:block;width:100%;touch-action:pan-y}svg text{fill:var(--dim);font-size:13px}
+.types button,.views button{font-size:15px;padding:8px 2px;min-height:46px}.types,.views{gap:6px;flex-wrap:nowrap;margin-top:12px}.types i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#say{min-height:52px;margin:12px 0 4px}#say b{display:block}.plot{display:flex;border-block:1px solid var(--line)}#axis{flex:none;width:46px}#scroll{flex:1;overflow-x:auto}#scroll svg,#axis{width:auto;touch-action:auto}#axis{width:46px}
+.small-tile{min-height:84px;padding:12px 14px;border-radius:16px;font-size:17px}.see{grid-column:1/-1;background:var(--ink);color:var(--bg)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}.cal span{text-align:center;color:var(--dim);font-size:14px}
+.cal button{position:relative;min-height:46px;padding:0;border-radius:12px;background:none;color:var(--dim);border:2px solid transparent}.off{background:repeating-linear-gradient(135deg,var(--soft) 0 5px,transparent 5px 10px)!important}.cal .on{color:#fff;font-weight:700}.cal .Arms.on{color:#111}.cal .est{color:var(--ink)}.cal sup{position:absolute;top:1px;right:5px;font-size:13px;line-height:1.2}.cal [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.run::after{content:"";position:absolute;bottom:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor}.cal .run{color:var(--ink)}.cal .run.on:not(.est){color:#fff}
+.mon{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.mon b{font-size:19px}.mon button{width:48px;padding:0;font-size:22px}
+.year{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.year button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:8px;border-radius:12px;min-height:0;text-align:left;font-size:15px;font-weight:700}.year div{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:6px}.year i{position:relative;aspect-ratio:1;border-radius:3px;background:light-dark(#dcdcdc,#333);border:1.5px solid transparent}.year i.off{background:none!important}.year i.cd{background:var(--ink)}
+.card{background:var(--soft);border-radius:16px;padding:14px;margin-top:14px}.card p{margin:4px 0}.card button{background:var(--bg);width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<script>
+{
+// ---------- Exercises and calorie figures ----------
+const DAYS = ['Pull', 'Push', 'Arms', 'Legs'];
+const BASE = [
+  ['Deadlift', 'Pull', 0, 1], ['Bent-over row', 'Pull', 0, 1], ['T-bar row', 'Pull'], ['Pull-ups (machine)', 'Pull', 1],
+  ['Bench press', 'Push', 0, 1], ['Incline bench press', 'Push', 0, 1], ['Overhead press', 'Push', 0, 1], ['Lateral raise', 'Push', 0, 0, '', 1],
+  ['Hammer curl', 'Arms', 0, 0, '', 1], ['Preacher curl', 'Arms', 0, 0, '', 1], ['Dips (machine)', 'Arms', 1], ['Rope pulldown', 'Arms', 0, 0, '', 1],
+  ['Smith machine squat', 'Legs', 0, 1], ['Leg press', 'Legs', 0, 0, 'for glutes'], ['Hamstring curl', 'Legs', 0, 0, '', 1], ['Calf raise', 'Legs', 0, 0, '', 1],
+].map(([name, day, assisted, perSide, remark, small]) => ({ name, day, assisted: !!assisted, perSide: !!perSide, remark: remark || '', small: !!small })); // small: extra reps count as progress up to 12, not 9
+// METs: 2024 Adult Compendium of Physical Activities (pacompendium.com)
+const MET_LIFT = 3.5, MET_HEAVY = 5, HEAVY = ['Deadlift', 'Smith machine squat'], MIN_PER_SET = 3;
+const CARDIO = { Walk: [2.8, 3.8, 4.8], Run: [6, 7.5, 9.3], Swim: [5.8, 8, 9.8], Cycle: [4, 6.8, 8] };
+const EFFORT = ['Easy', 'Moderate', 'Hard'];
+
+// ---------- Storage ----------
+const KEY = 'workout-log-v1';
+let S = { profile: null, exercises: BASE, rows: [], lastBackup: null, notion: '', breaks: [] };
+try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+// Bring logs saved by the first version up to date
+const OLD_PRESS = 'Leg press (glutes)', OLD_REPS = 10;
+const tidyRows = rows => rows.filter(r => !(r.ex === OLD_PRESS && r.src !== 'app')).map(r => ({ ...r, ex: r.ex === OLD_PRESS ? 'Leg press' : r.ex, reps: r.reps ?? (r.src !== 'app' && r.type !== 'Cardio' ? OLD_REPS : r.reps) }));
+S.rows = tidyRows(S.rows);
+S.exercises = S.exercises.map(e => { const name = e.name === OLD_PRESS ? 'Leg press' : e.name, b = BASE.find(x => x.name === name); return { ...e, name, perSide: e.perSide ?? !!b?.perSide, remark: e.remark ?? (b?.remark || ''), small: e.small ?? !!b?.small }; });
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+  catch (e) { toast('Could not save. Phone storage may be full.'); return false; }
+};
+// A row: {date, type, ex, set, w, reps, min, km, effort, src}; src is app, table or estimated
+
+// ---------- Helpers ----------
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => iso(new Date());
+const local = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const nice = s => local(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(s.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) });
+const monday = s => { const d = local(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+const label = (d, src) => src === 'app' ? nice(d) : 'Week of ' + nice(monday(d));
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const fmt = n => (+n.toFixed(2)).toLocaleString('en-IN');
+const ago = d => { const n = Math.round((local(today()) - local(d)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n > 1 ? n + ' days ago' : nice(d); };
+let tt, undoRows = null;
+// Pass the earlier rows as "back" to offer an Undo button beside the message
+const toast = (m, back) => { const t = $('#toast'); undoRows = back || null; t.textContent = m; if (back) t.insertAdjacentHTML('beforeend', '<button data-act="undo">Undo</button>'); t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('on'); undoRows = null; }, back ? 7000 : 2400); };
+const copyRows = () => S.rows.map(r => ({ ...r }));
+const go = h => { location.hash = h; };
+
+let date = today(), datePicked = false;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !datePicked && date !== today()) { date = today(); draw(); } });
+
+const find = n => S.exercises.find(e => e.name === n);
+const setsOn = (ex, d) => S.rows.filter(r => r.ex === ex && r.date === d && r.type !== 'Cardio').sort((a, b) => a.set - b.set);
+const sessions = ex => {
+  const m = new Map();
+  for (const r of S.rows) if (r.ex === ex && r.type !== 'Cardio') { if (!m.has(r.date)) m.set(r.date, []); m.get(r.date).push(r); }
+  return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, sets]) => ({ date: d, src: sets[0].src, sets: sets.sort((a, b) => a.set - b.set) }));
+};
+const lastReal = (ex, before) => sessions(ex).filter(s => s.date < before && s.src !== 'estimated').pop();
+// Best set: heaviest, or least assistance on assisted machines. More reps breaks a tie.
+const best = (sets, a) => sets.reduce((b, s) => !b || (a ? s.w < b.w : s.w > b.w) || (s.w === b.w && (s.reps || 0) > (b.reps || 0)) ? s : b, null);
+const volume = (sets, e) => sets.some(s => !s.reps) ? null : sets.reduce((t, s) => t + (e.assisted ? Math.max(0, S.profile.weight - s.w) : e.perSide ? 2 * s.w : s.w) * s.reps, 0);
+const setsText = sets => sets.every(s => s.reps === sets[0].reps) ? sets.map(s => fmt(s.w)).join(', ') + ' kg' + (sets[0].reps ? ' × ' + sets[0].reps : '') : sets.map(s => fmt(s.w) + ' × ' + s.reps).join(', ');
+
+// Harris-Benedict resting metabolism, kcal per day
+const resting = p => {
+  const m = 66.473 + 5.0033 * p.height + 13.7516 * p.weight - 6.755 * p.age;
+  const f = 655.0955 + 1.8496 * p.height + 9.5634 * p.weight - 4.6756 * p.age;
+  return p.sex === 'Male' ? m : p.sex === 'Female' ? f : (m + f) / 2;
+};
+// Calories above resting: MET x 3.5 x kg / 200 per minute, minus what the body burns at rest
+const burn = (met, min) => Math.max(0, (met * 3.5 * S.profile.weight / 200 - resting(S.profile) / 1440) * min);
+const kcal = (d, type) => Math.round(S.rows.filter(r => r.date === d && r.src === 'app' && (!type || r.type === type)).reduce((t, r) =>
+  t + (r.type === 'Cardio' ? burn(CARDIO[r.ex]?.[EFFORT.indexOf(r.effort)] || 0, r.min || 0) : burn(HEAVY.includes(r.ex) ? MET_HEAVY : MET_LIFT, MIN_PER_SET)), 0));
+
+const verdict = (now, prev, a) => {
+  if (!prev || !now) return '';
+  const n = best(now, a), p = best(prev, a), d = n.w - p.w;
+  if (d) return (a ? d < 0 : d > 0) ? `<span class="good">${fmt(Math.abs(d))} kg ${a ? 'less help' : 'heavier'} than last time</span>` : `<span class="dim">${fmt(Math.abs(d))} kg ${a ? 'more help' : 'lighter'} than last time</span>`;
+  if (n.reps && p.reps && n.reps !== p.reps) return n.reps > p.reps ? `<span class="good">+${n.reps - p.reps} reps on last time</span>` : `<span class="dim">${n.reps - p.reps} reps on last time</span>`;
+  return '<span class="dim">Same top set as last time</span>';
+};
+
+// ---------- Screens ----------
+const head = (t, back) => `<div class="top">${back ? `<button data-go="${back}" aria-label="Back">←</button>` : ''}<h1>${esc(t)}</h1></div>`;
+const dateNote = () => date === today() ? '' : `<p class="note">Logging for <b>${nice(date)}</b>, not today.</p>`;
+
+const profileForm = p => `
+  <label for="age">Age</label><input id="age" inputmode="numeric" value="${esc(p?.age)}">
+  <label for="sex">Gender</label><select id="sex">${['Male', 'Female', 'Prefer not to say'].map(x => `<option${p?.sex === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
+  <label for="weight">Body weight (kg)</label><input id="weight" inputmode="decimal" value="${esc(p?.weight)}">
+  <label for="height">Height (cm)</label><input id="height" inputmode="decimal" value="${esc(p?.height)}">
+  <p class="err" id="err" role="alert"></p>`;
+
+const setup = () => `<h1>Wyayam tracker</h1><p class="dim">Four details, asked once. They are used only to estimate calories.</p>${profileForm()}
+  <button class="main" data-act="profile">Start</button>`;
+
+const home = () => {
+  const sets = S.rows.filter(r => r.date === date && r.src === 'app' && r.type !== 'Cardio').length, k = kcal(date);
+  const app_ = S.rows.some(r => r.src === 'app'), stale = app_ && (!S.lastBackup || S.lastBackup.slice(0, 7) < today().slice(0, 7));
+  return `<h1>${date === today() ? 'Today' : nice(date)}</h1>
+  <label for="date">Workout date</label><input type="date" id="date" value="${date}" max="${today()}">
+  <p>${k ? `${sets ? sets + ' sets, ' : ''}about ${k} kcal` : '<span class="dim">Nothing logged yet</span>'}</p>
+  ${S.rows.length ? '' : `<div class="note"><b>Bring in your old table</b><p class="small">Choose the workout-history.csv file.</p><button class="full" style="background:var(--bg)" data-act="import">Choose file</button><button class="full" style="background:var(--bg)" data-go="paste">Paste it instead</button></div>`}
+  ${stale ? `<div class="note"><b>${new Date().toLocaleDateString('en-GB', { month: 'long' })} backup is due</b>${S.notion ? '<button class="full" style="background:var(--bg)" data-act="notion">Back up to Notion</button>' : '<button class="full" style="background:var(--bg)" data-act="backup">Back up to a file</button>'}</div>` : ''}
+  <div class="grid">${DAYS.map(d => {
+    const names = S.exercises.filter(e => e.day === d && !e.hidden).map(e => e.name);
+    const done = names.filter(n => setsOn(n, date).length).length;
+    const last = S.rows.filter(r => r.type === d && r.src === 'app' && r.date < date).map(r => r.date).sort().pop();
+    return `<button class="tile ${d}" data-go="day/${d}">${d}<small>${done ? `${done} of ${names.length} done` : last ? 'Last: ' + ago(last) : names.length + ' exercises'}</small></button>`;
+  }).join('')}</div>
+  <button class="tile wide Cardio" data-go="cardio">Cardio<small>Walk, run, swim, cycle</small></button>`;
+};
+
+const day = d => {
+  const k = kcal(date, d);
+  return `${head(d + ' day', 'home')}${dateNote()}<div class="grid">${S.exercises.filter(e => e.day === d && !e.hidden).map(e => {
+    const now = setsOn(e.name, date), last = lastReal(e.name, date);
+    return `<button class="tile ${d}" data-go="ex/${encodeURIComponent(e.name)}"><span>${esc(e.name)}${e.remark ? `<small style="display:block;margin-top:4px">${esc(e.remark)}</small>` : ''}</span><small>${now.length ? '✓ ' + now.length + (now.length > 1 ? ' sets' : ' set') : last ? 'Last: ' + setsText(last.sets) : 'No sets yet'}</small></button>`;
+  }).join('')}</div>${k ? `<p>About ${k} kcal</p>` : ''}
+  <button class="full" data-go="add/${d}">Add an exercise</button>`;
+};
+
+const bestLine = e => { const s = sessions(e.name).filter(x => x.src !== 'estimated').flatMap(x => x.sets), b = best(s, e.assisted);
+  return b ? `<h2>Your progress</h2><p>Best so far: <b>${fmt(b.w)} kg${e.perSide ? ' per side' : e.assisted ? ' assistance' : ''}${b.reps ? ' × ' + b.reps : ''}</b></p><p id="tip" class="dim small"></p><svg id="chart" height="220" role="img" aria-label="${esc(e.name)} progress over time"></svg>${e.assisted ? '<p class="dim small">A falling line is progress.</p>' : ''}` : ''; };
+let edit = null; // set number being corrected
+const exercise = name => {
+  const e = find(name); if (!e) return home();
+  const now = setsOn(name, date), last = lastReal(name, date), n = edit || now.length + 1;
+  const cur = edit && now.find(s => s.set === edit), prev = now[now.length - 1], ref = last?.sets[n - 1];
+  const w = cur ? cur.w : ref ? ref.w : prev ? prev.w : last ? last.sets[last.sets.length - 1].w : '';
+  const reps = cur ? cur.reps : ref?.reps || prev?.reps || 10;
+  return `${head(name, 'day/' + e.day)}${dateNote()}
+  <input id="remark" aria-label="Remark" maxlength="60" autocomplete="off" placeholder="Add a remark" value="${esc(e.remark)}">
+  ${last ? `<p class="dim">Last, ${label(last.date, last.src).replace('Week', 'week')}: <b>${setsText(last.sets)}</b></p>` : ''}
+  ${now.map(s => `<button class="row" data-act="edit" data-n="${s.set}"><span>Set ${s.set}</span><span><b>${fmt(s.w)} kg × ${s.reps}</b> <span class="dim small">&nbsp;Edit</span></span></button>`).join('')}
+  ${now.length ? `<p>${verdict(now, last?.sets, e.assisted)}</p>` : ''}
+  <h2>Set ${n}</h2>
+  <label for="w">${e.assisted ? 'Machine assistance (kg). Less is better.' : e.perSide ? 'Weight per side (kg)' : 'Weight (kg)'}</label>
+  <div class="step"><button data-step="w" data-by="-2.5" aria-label="Less weight">−</button><input id="w" inputmode="decimal" value="${esc(w)}"><button data-step="w" data-by="2.5" aria-label="More weight">+</button></div>
+  <label for="reps">Reps</label>
+  <div class="step"><button data-step="reps" data-by="-1" aria-label="Fewer reps">−</button><input id="reps" inputmode="numeric" value="${esc(reps)}"><button data-step="reps" data-by="1" aria-label="More reps">+</button></div>
+  <p class="err" id="err" role="alert"></p>
+  <button class="main" data-act="set">${edit ? 'Update' : 'Save'} set ${n}</button>
+  ${edit ? '<button class="full bad" data-act="delset">Delete this set</button><button class="full" data-act="cancel">Cancel</button>'
+    : `<button class="full" data-go="day/${e.day}">Done</button><button class="full dim" style="background:none" data-act="hide">Remove this tile</button>`}
+  ${bestLine(e)}`;
+};
+
+const addEx = d => {
+  const hid = S.exercises.filter(e => e.day === d && e.hidden);
+  return `${head('Add to ' + d, 'day/' + d)}<label for="name">Exercise name</label><input id="name" maxlength="40" autocomplete="off">
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="assist" style="width:24px;min-height:24px;flex:none"> Machine-assisted (less weight is better)</label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="side" style="width:24px;min-height:24px;flex:none"> Barbell (I log the weight per side)</label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="small" style="width:24px;min-height:24px;flex:none"> Small exercise (count rep progress up to 12, not 9)</label>
+  <p class="err" id="err" role="alert"></p><button class="main" data-act="addex">Add tile</button>
+  ${hid.length ? '<h2>Removed tiles</h2>' + hid.map(e => `<button class="row" data-act="unhide" data-name="${esc(e.name)}"><span>${esc(e.name)}</span><span>Put back</span></button>`).join('') : ''}`;
+};
+
+const cardio = () => `${head('Cardio', 'home')}${dateNote()}<div class="grid">${Object.keys(CARDIO).map(c => `<button class="tile Cardio" data-go="cardio/${c}">${c}</button>`).join('')}</div>${cardioList()}`;
+const cardioList = () => { const r = S.rows.filter(x => x.type === 'Cardio' && x.date === date); return r.length ? '<h2>Logged</h2>' + r.map(x => `<button class="row" data-act="delcardio" data-n="${S.rows.indexOf(x)}"><span>${esc(x.ex)}, ${x.min} min${x.km ? ', ' + fmt(x.km) + ' km' : ''}<br><span class="dim small">${esc(x.effort)}, about ${Math.round(burn(CARDIO[x.ex]?.[EFFORT.indexOf(x.effort)] || 0, x.min))} kcal</span></span><span class="bad">Delete</span></button>`).join('') : ''; };
+const cardioForm = c => CARDIO[c] ? `${head(c, 'cardio')}${dateNote()}
+  <label for="min">Roughly how many minutes?</label><div class="pick">${[10, 20, 30, 45].map(m => `<button data-min="${m}" aria-pressed="${m === 20}">${m}</button>`).join('')}</div><input id="min" style="margin-top:8px" inputmode="numeric" value="20">
+  <label>Effort</label><div class="pick">${EFFORT.map(x => `<button data-effort="${x}" aria-pressed="${x === 'Moderate'}">${x}</button>`).join('')}</div>
+  <label for="km">Distance in km (optional)</label><input id="km" inputmode="decimal">
+  <p class="err" id="err" role="alert"></p><button class="main" data-act="cardio">Save</button>` : cardio();
+
+const progress = () => `<h1>Progress</h1><p class="dim">Best set, first record to latest.</p>${DAYS.map(d => {
+  const r = S.exercises.filter(e => e.day === d).map(e => {
+    const s = sessions(e.name).filter(x => x.src !== 'estimated'); if (!s.length) return e.hidden ? '' : `<div class="row"><span>${esc(e.name)}</span><span class="dim">No sets yet</span></div>`;
+    const a = best(s[0].sets, e.assisted), b = best(s[s.length - 1].sets, e.assisted), up = e.assisted ? b.w < a.w : b.w > a.w;
+    return `<button class="row" data-go="p/${encodeURIComponent(e.name)}"><span>${esc(e.name)}${e.assisted ? '<br><span class="dim small">assistance, less is better</span>' : ''}</span><span>${fmt(a.w)} → <b class="${up ? 'good' : ''}">${fmt(b.w)} kg</b></span></button>`;
+  }).join('');
+  return r ? `<h2>${d}</h2>${r}` : '';
+}).join('')}`;
+
+let metric = 'w';
+const points = e => sessions(e.name).map(s => ({ ...s, y: metric === 'w' ? best(s.sets, e.assisted).w : volume(s.sets, e) })).filter(p => p.y !== null);
+const detail = name => {
+  const e = find(name); if (!e) return progress();
+  const s = sessions(name), hasVol = s.some(x => volume(x.sets, e) !== null); if (!hasVol) metric = 'w';
+  const est = s.some(x => x.src === 'estimated');
+  return `${head(name, from)}${e.remark ? `<p class="dim">${esc(e.remark)}</p>` : ''}
+  ${hasVol ? `<div class="pick"><button data-metric="w" aria-pressed="${metric === 'w'}">${e.assisted ? 'Assistance' : 'Top weight'}</button><button data-metric="v" aria-pressed="${metric === 'v'}">Volume</button></div>` : ''}
+  <p id="tip" class="dim" aria-live="polite"></p><svg id="chart" height="220" role="img" aria-label="${esc(name)} over time. The same values are listed below."></svg>
+  <p class="dim small">${metric === 'v' ? 'Volume is weight × reps, added up over the session.' + (e.assisted ? ' Weight here is your body weight minus the assistance.' : e.perSide ? ' Plates on both sides are counted, the bar is not.' : '') : e.assisted ? 'Assistance in kg. A falling line is progress.' : `Heaviest set in kg${e.perSide ? ', per side' : ''}.`}${s.some(x => x.src !== 'app') ? ` Sets from your old table assume ${OLD_REPS} reps.` : ''}${est ? ' Hollow dots are estimates for weeks you did not log.' : ''}</p>
+  <h2>Sessions</h2>${[...s].reverse().map(x => { const v = volume(x.sets, e); return `<div class="row"><span>${label(x.date, x.src)}${x.src === 'estimated' ? '<br><span class="dim small">estimate</span>' : ''}</span><span>${setsText(x.sets)}${v !== null ? `<br><span class="dim small">${fmt(Math.round(v))} kg volume</span>` : ''}</span></div>`; }).join('')}`;
+};
+const chart = name => {
+  const svg = $('#chart'), e = find(name); if (!svg || !e) return;
+  const P = points(e), W = svg.clientWidth, H = 220, L = 40, R = 12, T = 12, B = 28; if (!P.length) return;
+  let lo = Math.min(...P.map(p => p.y)), hi = Math.max(...P.map(p => p.y));
+  const raw = (hi - lo || hi || 1) / 3, mag = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= raw);
+  lo = Math.max(0, Math.floor(lo / st) * st - (lo === hi ? st : 0)); hi = Math.ceil(hi / st) * st + (lo === hi ? st : 0);
+  const t0 = +local(P[0].date), t1 = +local(P[P.length - 1].date);
+  const x = p => t0 === t1 ? (L + W - R) / 2 : L + 6 + (local(p.date) - t0) / (t1 - t0) * (W - L - R - 12), y = v => H - B - (v - lo) / (hi - lo) * (H - T - B);
+  let g = ''; for (let v = lo; v <= hi + st / 9; v += st) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  g += `<polyline points="${P.map(p => x(p) + ',' + y(p.y)).join(' ')}" fill="none" stroke="var(--mark)" stroke-width="2"/>`;
+  g += P.map(p => `<circle cx="${x(p)}" cy="${y(p.y)}" r="${p.src === 'estimated' ? 3 : 4.5}" fill="${p.src === 'estimated' ? 'var(--bg)' : 'var(--mark)'}" stroke="var(--mark)" stroke-width="1.5"/>`).join('');
+  g += `<text x="${L}" y="${H - 6}">${nice(P[0].date)}</text>` + (t0 !== t1 ? `<text x="${W - R}" y="${H - 6}" text-anchor="end">${nice(P[P.length - 1].date)}</text>` : '') + `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--dim)"/>`;
+  svg.innerHTML = g;
+  const show = p => { $('#tip').textContent = `${label(p.date, p.src)}: ${fmt(Math.round(p.y * 100) / 100)} kg${p.src === 'estimated' ? ' (estimate)' : ''}`; $('#cross').setAttribute('x1', x(p)); $('#cross').setAttribute('x2', x(p)); };
+  show(P[P.length - 1]);
+  svg.onpointerdown = svg.onpointermove = ev => { const px = ev.clientX - svg.getBoundingClientRect().left; show(P.reduce((a, b) => Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a)); };
+};
+
+// ---------- Charts ----------
+const dayNo = s => Math.round(Date.UTC(...s.split('-').map((v, i) => i === 1 ? v - 1 : +v)) / 864e5);
+const runner=(x,y)=>`<g transform="translate(${x-8} ${y-9})" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="2.5" r="1.8" fill="var(--ink)" stroke="none"/><path d="M9.5 6 7 11l3.5 2.500L9 18M7 11l-2 3.500-4 .5M9.500 6 5 6.500 3.500 9.500M9.500 6l2.500 3 3-.5"/></g>`;
+// Walks through time. A workout steps up when an exercise's top set beats its best ever:
+// more weight (or less help), or more reps at that weight, counted up to 9 (12 for small exercises).
+const workouts = () => {
+  const bests = {}, days = new Map(), groups = new Map();
+  for (const r of S.rows) if (r.type !== 'Cardio') { const k = r.date + '|' + r.ex; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  for (const g of [...groups.values()].sort((a, b) => a[0].date < b[0].date ? -1 : a[0].date > b[0].date ? 1 : 0)) {
+    const { date, type, ex } = g[0], k = date + type, e = find(ex) || {};
+    if (!days.has(k)) days.set(k, { date, type, src: g[0].src, est: true, ups: [] });
+    const d = days.get(k); if (g[0].src === 'estimated') continue;
+    d.est = false; if (g[0].src === 'app') d.src = 'app';
+    const now = best(g, e.assisted), old = bests[ex], cap = e.small ? 12 : 9;
+    if (!old) { bests[ex] = now; continue; }
+    if (e.assisted ? now.w < old.w : now.w > old.w) { d.ups.push(`${ex} ${fmt(old.w)} → ${fmt(now.w)} kg${e.assisted ? ' help' : ''}`); bests[ex] = now; }
+    else if (now.w === old.w && now.reps > old.reps) { if (Math.min(now.reps, cap) > Math.min(old.reps, cap)) d.ups.push(`${ex} ${old.reps} → ${now.reps} reps`); bests[ex] = now; }
+  }
+  return [...days.values()].map(d => ({ ...d, x: dayNo(d.date) })).sort((a, b) => a.x - b.x);
+};
+// Breaks from the old table, plus any later gap of 8 or more clear days
+const findBreaks = W => {
+  const out = [...S.breaks], add = (d, n) => { const x = local(d); x.setDate(x.getDate() + n); return iso(x); };
+  W.forEach((w, i) => { const q = W[i - 1]; if (!q || w.x - q.x < 9) return; const a = add(q.date, 1), b = add(w.date, -1); if (!S.breaks.some(k => k[0] <= b && k[1] >= a)) out.push([a, b]); });
+  return out;
+};
+let kind = 'All', view = 'close', month = null, chosen = null, frame;
+const monthMarks = (a, b) => { const o = []; for (let d = new Date(a * 864e5); ;) { d = new Date(d.getFullYear(), d.getMonth() + 1, 1); const n = dayNo(iso(d)); if (n > b) return o; o.push([n, d.toLocaleDateString('en-GB', { month: 'short' })]); } };
+const when = p => p.src === 'app' ? nice(p.date) : label(p.date, p.src).replace('Week', 'week');
+
+const charts = fresh => {
+  const all = workouts(), W = all.filter(d => kind === 'All' || d.type === kind), B = findBreaks(all), runs = S.rows.filter(r => r.type === 'Cardio');
+  const old = $('#scroll')?.scrollLeft;
+  const pills = (cls, attr, list, cur) => `<div class="pick ${cls}">${list.map(([v, t, dot]) => `<button data-${attr}="${v}" aria-pressed="${v === cur}">${dot ? `<i style="background:var(--${v})"></i>` : ''}${t}</button>`).join('')}</div>`;
+  const tiles = `<h2>Exercises</h2><div class="grid">${DAYS.flatMap(d => S.exercises.filter(e => e.day === d)).map(e => { const s = sessions(e.name).filter(x => x.src !== 'estimated'); return s.length ? `<button class="tile small-tile ${e.day}" data-go="p/${encodeURIComponent(e.name)}">${esc(e.name)}<small>${fmt(best(s[0].sets, e.assisted).w)} → ${fmt(best(s[s.length - 1].sets, e.assisted).w)} kg</small></button>` : ''; }).join('')}</div>`;
+  const ups = W.filter(p => p.ups.length), cal = view === 'cal' || view === 'year';
+  $('#charts').innerHTML = `<h1>See progress</h1><p id="sum" class="dim"></p>${pills('types', 'kind', [['All', 'All'], ...DAYS.map(d => [d, d, 1])], kind)}${pills('views', 'view', [['close', 'Close up'], ['whole', 'Whole'], ['cal', 'Calendar']], view === 'year' ? 'cal' : view)}
+  ${!all.length && !runs.length ? '<p class="note">Log a workout and it will show here.</p>' : cal ? '<div id="cal"></div>' : '<p id="say" aria-live="polite"></p><div class="plot"><svg id="axis" aria-hidden="true"></svg><div id="scroll" tabindex="0" aria-label="Timeline, scrolls sideways"><svg id="plot" role="img" aria-label="Workouts over time. Tap a dot, or use the arrow keys, to read it."></svg></div></div>'}
+  <p id="note" class="dim small"></p>${tiles}${!cal && ups.length ? `<h2>Every step up</h2>${[...ups].reverse().map(p => `<div class="row"><span>${when(p).replace('week', 'Week')}<br><span class="dim small">${p.type}</span></span><span>${p.ups.map(esc).join('<br>')}</span></div>`).join('')}` : ''}`;
+  if (!all.length && !runs.length) return;
+  if (view === 'year') return drawYear(W, B, runs);
+  if (view === 'cal') return drawMonth(W, B, runs, all);
+  drawSteps(W, B, runs, all); const sc = $('#scroll'); sc.scrollLeft = fresh || old == null ? 1e6 : old; sc.onscroll?.();
+};
+
+const drawSteps = (P, B, runs, all) => {
+  let top = 0; P.forEach(p => { if (p.ups.length) top++; p.l = top; });
+  const xs = [...all.map(d => d.x), ...runs.map(r => dayNo(r.date))], a = Math.min(...xs) - 1, b = Math.max(Math.max(...xs), a + 14);
+  const box = $('#scroll').clientWidth, close = view === 'close', W = close ? Math.max(box, (b - a) * (kind === 'All' ? 12 : 5)) : box;
+  const notch = close ? 24 : kind === 'All' ? Math.min(14, 330 / (top || 1)) : Math.min(24, 330 / (top || 1)), T = 24, area = close ? Math.min(290, top * notch + 50) : top * notch + 46, H = T + area + 74, lane = T + area + 18, r = close ? 5.5 : 3.2;
+  const X = n => 16 + (n - a) / (b - a) * (W - 32), Y = v => T + (top - v) * notch, every = top > 60 ? 20 : top > 25 ? 10 : top > 12 ? 5 : top > 5 ? 2 : 1, ticks = []; for (let v = 0; v <= top; v += every) ticks.push(v);
+  const win = (w, s) => `<svg width="${w}" height="${T + area - 4}"><g class="rise">${s}</g></svg>`;
+  const back = B.filter(k => dayNo(k[1]) >= a && dayNo(k[0]) <= b).map(([s, e]) => { const x1 = X(dayNo(s) - .5), x2 = X(dayNo(e) + .5); return `<rect x="${x1}" y="6" width="${x2 - x1}" height="${T + area - 12}" fill="var(--soft)"/>${close ? `<text x="${(x1 + x2) / 2}" y="${T + area - 28}" text-anchor="middle">Break</text>` : ''}`; }).join('')
+    + monthMarks(a, b).map(([n, t], i, M) => `<line x1="${X(n)}" x2="${X(n)}" y1="12" y2="${H - 22}" stroke="var(--line)" stroke-dasharray="2 4"/>${i % Math.ceil(M.length / (W / 40)) ? '' : `<text x="${X(n) > W - 30 ? W - 2 : X(n) + 3}" y="${H - 6}"${X(n) > W - 30 ? ' text-anchor="end"' : ''}>${t}</text>`}`).join('')
+    + `<line x2="${W}" y1="${lane - 18}" y2="${lane - 18}" stroke="var(--line)"/>${runs.length ? '' : `<text id="nocardio" x="8" y="${lane + 5}">No cardio logged yet</text>`}`;
+  const dots = ticks.map(v => `<line x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`).join('')
+    + P.map((p, i) => { const q = P[i - 1]; return q ? `<line x1="${X(q.x)}" y1="${Y(q.l)}" x2="${X(p.x)}" y2="${Y(p.l)}" stroke="var(--dim)" opacity=".6"${B.some(k => q.date < k[0] && p.date > k[1]) ? ' stroke-dasharray="2 5"' : ''}/>` : ''; }).join('')
+    + P.map(p => { const x = X(p.x), y = Y(p.l), c = `var(--${p.type})`, s = y + r + 3, k = close ? 4 : 3; return (p.ups.length ? `<path d="M${x} ${s + (close ? 19 : 13)}V${s}M${x - k} ${s + k}L${x} ${s}L${x + k} ${s + k}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') + `<circle cx="${x}" cy="${y}" r="${p.ups.length ? r + .8 : r}" fill="${p.est ? 'var(--bg)' : c}" stroke="${p.est ? c : 'var(--bg)'}" stroke-width="${p.est ? 1.5 : 1}"/>`; }).join('');
+  $('#plot').setAttribute('width', W); $('#plot').setAttribute('height', H); $('#axis').setAttribute('height', H);
+  $('#plot').innerHTML = back + win(W, dots) + runs.map(x => runner(X(dayNo(x.date)), lane)).join('') + `<line id="now" y1="12" y2="${H - 22}" stroke="var(--ink)" opacity=".3"/>`;
+  $('#axis').innerHTML = win(46, ticks.map(v => `<text x="38" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')) + runner(28, lane);
+  const real = P.filter(p => !p.est).length, steps = P.filter(p => p.ups.length);
+  $('#sum').textContent = `${steps.length} ${kind === 'All' ? 'workouts' : kind.toLowerCase() + ' days'} with progress. ${real} logged${P.length > real ? `, ${P.length - real} estimated` : ''}.`;
+  $('#note').textContent = `Each dot is a workout. It climbs one step, with an arrow below it, when the heaviest set of any exercise beats its best ever: more weight, or more reps up to 9 (12 for small exercises).${P.length > real ? " Hollow dots are weeks you didn't log." : ''}${B.length ? ' Grey bands are breaks.' : ''}`;
+  // In close up, the dots on screen slide to the top as you swipe
+  const sc = $('#scroll'); sc.onscroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { const s = sc.scrollLeft, v = P.filter(p => X(p.x) > s - 8 && X(p.x) < s + box + 8), hi = v.length ? Math.max(...v.map(p => p.l)) : top; document.querySelectorAll('.rise').forEach(g => { g.style.transition = 'transform .2s'; g.style.transform = `translateY(${close ? -Math.min((top - hi) * notch, Math.max(0, top * notch + 50 - area)) : 0}px)`; }); $('#nocardio')?.setAttribute('x', s + 8); }); };
+  const pts = [...P.map(p => [X(p.x), `<b>${p.type}, ${when(p)}${p.est ? ' (estimate)' : ''}</b>${p.ups.length ? '↑ ' + p.ups.map(esc).join('<br>↑ ') : p.est ? 'Not logged' : 'No new best'}`, p]), ...(kind === 'All' ? runs.map(x => [X(dayNo(x.date)) + .01, `<b>${esc(x.ex)}, ${nice(x.date)}</b>${x.min} min, ${esc(x.effort).toLowerCase()}`, x]) : [])].sort((m, n) => m[0] - n[0]);
+  if (!pts.length) return; let i = Math.max(0, pts.findIndex(q => q[2] === (steps[steps.length - 1] || P[P.length - 1])));
+  const at = n => { i = Math.max(0, Math.min(pts.length - 1, n)); $('#say').innerHTML = pts[i][1]; $('#now').setAttribute('x1', pts[i][0]); $('#now').setAttribute('x2', pts[i][0]); }; at(i);
+  $('#plot').onclick = e => { const box = $('#plot').getBoundingClientRect(), x = e.clientX - box.left, low = e.clientY - box.top > lane - 18, set = pts.map((q, n) => [q, n]).filter(([q]) => !low || !runs.length || q[2].type === 'Cardio'); at((set.length ? set : pts.map((q, n) => [q, n])).reduce((m, n) => Math.abs(n[0][0] - x) < Math.abs(m[0][0] - x) ? n : m)[1]); };
+  sc.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); at(i + d); sc.scrollLeft = pts[i][0] - box / 2; } };
+};
+
+const paintDay = (d, W, B, runs) => { const w = W.filter(p => p.date === d), f = w[0], run = runs.some(x => x.date === d), off = !f && B.some(k => d >= k[0] && d <= k[1]);
+  return { w, f, run, off, css: !f ? '' : f.est ? `border-color:var(--${f.type});background:none;` : w.length > 1 ? `background:linear-gradient(135deg,var(--${f.type}) 50%,var(--${w[1].type}) 50%);` : `background:var(--${f.type});` }; };
+const gridOf = (y, m) => [(new Date(y, m, 1).getDay() + 6) % 7, new Date(y, m + 1, 0).getDate()];
+const shown = all => month ??= (d => new Date(d.getFullYear(), d.getMonth(), 1))(local([...all.map(p => p.date), ...S.rows.filter(r => r.type === 'Cardio').map(r => r.date)].sort().pop() || today()));
+const drawMonth = (W, B, runs, all) => {
+  const M = shown(all), y = M.getFullYear(), m = M.getMonth(), [lead, n] = gridOf(y, m); let cells = '', count = 0;
+  for (let i = 1; i <= n; i++) { const d = iso(new Date(y, m, i)), { w, f, run, off, css } = paintDay(d, W, B, runs); count += w.length;
+    cells += `<button data-day="${d}" class="${f ? 'on ' + f.type + (f.est ? ' est' : '') : off ? 'off' : ''}${run ? ' run' : ''}" style="${i === 1 ? `grid-column-start:${lead + 1};` : ''}${css}" aria-pressed="${d === chosen}" aria-label="${nice(d)}, ${[...w.map(p => p.type + (p.est ? ' estimate' : '') + (p.ups.length ? ' with progress' : '')), ...(run ? ['cardio'] : [])].join(' and ') || (off ? 'break' : 'no workout')}">${i}${w.some(p => p.ups.length) ? '<sup>↑</sup>' : ''}</button>`; }
+  $('#sum').textContent = `${count} ${kind === 'All' ? 'workout' : kind.toLowerCase() + ' day'}${count === 1 ? '' : 's'} this month.`;
+  let card = ''; if (chosen) { const w = all.filter(p => p.date === chosen), c = runs.filter(x => x.date === chosen);
+    card = w.map(p => `<div class="card"><p><b>${p.type} day, ${nice(p.date)}${p.est ? ' (estimate)' : ''}</b></p>${p.ups.length ? p.ups.map(u => `<p>↑ ${esc(u)}</p>`).join('') : `<p>${p.est ? "You didn't log this one." : 'No new best.'}</p>`}<p class="dim small">${[...new Set(S.rows.filter(r => r.date === p.date && r.type === p.type).map(r => r.ex))].map(x => `${esc(x)}: ${setsText(setsOn(x, p.date))}`).join('<br>')}</p><button class="bad" data-act="delworkout" data-type="${p.type}">Delete this workout</button></div>`).join('')
+      + (c.length ? `<div class="card"><p><b>Cardio, ${nice(chosen)}</b></p>${c.map(x => `<p>${esc(x.ex)}, ${x.min} min${x.km ? ', ' + fmt(x.km) + ' km' : ''}</p>`).join('')}<button class="bad" data-act="delworkout" data-type="Cardio">Delete this cardio</button></div>` : '')
+      || `<div class="card"><p>${nice(chosen)}: ${B.some(k => chosen >= k[0] && chosen <= k[1]) ? 'break' : 'no workout'}</p></div>`; }
+  $('#cal').innerHTML = `<div class="mon"><button data-move="-1" aria-label="Previous month">←</button><b>${M.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button data-move="1" aria-label="Next month">→</button></div><div class="cal">${[...'MTWTFSS'].map(x => `<span>${x}</span>`).join('')}${cells}</div>${card}<button class="full" data-view="year">See year view</button>`;
+  $('#note').textContent = 'An arrow marks progress. A small dot marks cardio. Outlined dates are estimates and striped dates are breaks. Days before 2027 are assumed, because your table gave only the week.';
+};
+const drawYear = (W, B, runs) => {
+  const y = shown(W).getFullYear(); let count = 0;
+  const months = Array.from({ length: 12 }, (_, m) => { const [lead, n] = gridOf(y, m); let c = '', k = 0; for (let i = 1; i <= n; i++) { const { w, f, run, off, css } = paintDay(iso(new Date(y, m, i)), W, B, runs); k += w.length; c += `<i class="${off ? 'off' : run && !f ? 'cd' : ''}" style="${i === 1 ? `grid-column-start:${lead + 1};` : ''}${css}"></i>`; } count += k; const name = new Date(y, m, 1); return `<button data-month="${m}" aria-label="${name.toLocaleDateString('en-GB', { month: 'long' })}, ${k} workouts">${name.toLocaleDateString('en-GB', { month: 'short' })}<div>${c}</div></button>`; }).join('');
+  $('#sum').textContent = `${count} ${kind === 'All' ? 'workout' : kind.toLowerCase() + ' day'}${count === 1 ? '' : 's'} in ${y}.`;
+  $('#cal').innerHTML = `<div class="mon"><button data-move="-12" aria-label="Previous year">←</button><b>${y}</b><button data-move="12" aria-label="Next year">→</button></div><div class="year">${months}</div><button class="full" data-view="cal">Back to month view</button>`;
+  $('#note').textContent = 'Tap a month to open it. Outlined days are estimates, blank gaps are breaks, and black or white squares are cardio only.';
+};
+
+let installEvt = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const settings = () => `<h1>Settings</h1>
+  ${installEvt && !installed() ? '<button class="main" data-act="install">Install on this phone</button>' : ''}
+  <h2>Your log</h2>
+  ${S.notion ? '<button class="full" data-act="notion">Back up to Notion now</button>' : ''}<button class="full" data-go="link">${S.notion ? 'Change Notion connection' : 'Connect Notion'}</button>
+  <button class="full" data-act="backup">Back up to a file</button><button class="full" data-act="import">Import or restore a file</button><button class="full" data-go="paste">Paste data</button><button class="full" data-go="days">Delete one day</button>
+  <p class="dim small">${S.lastBackup ? 'Last backup: ' + nice(S.lastBackup) + '. ' : 'No backup yet. '}Your log is stored only on this phone. Clearing your browser's site data or uninstalling can erase it, so back up once a month.</p>
+  <h2>Your details</h2>${profileForm(S.profile)}<button class="full" data-act="profile">Save details</button>
+  <h2>How calories are estimated</h2>
+  <p class="small">Lifting counts ${MIN_PER_SET} minutes per set, including rest, at ${MET_LIFT} METs (${MET_HEAVY} for deadlifts and squats). Cardio uses your minutes and effort. The MET values come from the 2024 Adult Compendium of Physical Activities.</p>
+  <p class="small">What you would burn at rest is then subtracted, using the Harris-Benedict equation. Yours is about ${fmt(Math.round(resting(S.profile)))} kcal a day. Treat every figure as a rough guide.</p>
+  <h2>Start over</h2><button class="full bad" data-act="wipe">Delete everything</button>`;
+
+const linkPage = () => `${head('Connect Notion', 'settings')}<p class="dim">Paste the web app URL from your Google script. It starts with script.google.com and ends with /exec.</p>
+  <label for="url">Web app URL</label><input id="url" type="url" autocomplete="off" value="${esc(S.notion)}"><p class="err" id="err" role="alert"></p>
+  <button class="main" data-act="connect">Save and back up now</button>${S.notion ? '<button class="full bad" data-act="unlink">Disconnect</button>' : ''}`;
+const daysList = () => { const d = [...new Set(S.rows.filter(r => r.src === 'app').map(r => r.date))].sort().reverse();
+  return `${head('Delete one day', 'settings')}${d.length ? d.map(x => `<button class="row" data-act="delday" data-d="${x}"><span>${nice(x)}<br><span class="dim small">${[...new Set(S.rows.filter(r => r.date === x && r.src === 'app').map(r => r.type))].join(', ')}</span></span><span class="bad">Delete</span></button>`).join('') : '<p class="dim">Nothing logged in the app yet.</p>'}`; };
+
+// ---------- Router ----------
+let seen = '', from = 'progress';
+const draw = () => {
+  const raw = location.hash.slice(1) || 'home', i = raw.indexOf('/'), page = i < 0 ? raw : raw.slice(0, i);
+  let arg = ''; try { arg = i < 0 ? '' : decodeURIComponent(raw.slice(i + 1)); } catch (e) {}
+  if (raw !== seen) edit = null;
+  if (['progress', 'charts'].includes(page)) from = page;
+  const V = { home, day: () => DAYS.includes(arg) ? day(arg) : home(), ex: () => exercise(arg), add: () => DAYS.includes(arg) ? addEx(arg) : home(), cardio: () => arg ? cardioForm(arg) : cardio(), progress, p: () => detail(arg), settings, days: daysList, paste, link: linkPage, charts: () => '<div id="charts"></div>' };
+  app.innerHTML = S.profile ? (V[page] || home)() : setup();
+  if (page === 'ex') metric = 'w';
+  if (['p', 'ex'].includes(page) && S.profile) chart(arg);
+  if (page === 'charts' && S.profile) charts(raw !== seen);
+  const tab = page === 'charts' || (page === 'p' && from === 'charts') ? 'charts' : ['progress', 'p'].includes(page) ? 'progress' : ['settings', 'days', 'paste', 'link'].includes(page) ? 'settings' : 'home';
+  $('#nav').innerHTML = S.profile ? [['home', 'Log'], ['progress', 'Progress'], ['charts', 'Charts'], ['settings', 'Settings']].map(([h, t]) => `<button data-go="${h}"${h === tab ? ' aria-current="page"' : ''}>${t}</button>`).join('') : '';
+  if (raw !== seen) scrollTo(0, 0); seen = raw;
+};
+addEventListener('hashchange', () => { const l = takeLink(); draw(); if (l) runLink(); });
+addEventListener('resize', () => { const h = location.hash; if (h === '#charts') charts(); else if (/^#(p|ex)\//.test(h)) chart(decodeURIComponent(h.slice(h.indexOf('/') + 1))); });
+
+// ---------- CSV backup and import ----------
+const COLS = ['date', 'type', 'exercise', 'set_number', 'weight_kg', 'reps', 'duration_min', 'distance_km', 'effort', 'assisted', 'source', 'per_side', 'remark', 'small'];
+// Lines with source "exercise" hold a tile's settings and remark, not a set
+const cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const toCSV = () => [COLS.join(','), ...S.exercises.map(e => [today(), e.day, e.name, 0, '', '', '', '', '', e.assisted ? 'yes' : '', 'exercise', e.perSide ? 'yes' : '', e.remark, e.small ? 'yes' : ''].map(cell).join(',')), ...S.breaks.map(([a, b]) => [a, 'Break', 'Break', 0, '', '', '', '', b, '', 'break'].join(',')), ...[...S.rows].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(r => [r.date, r.type, r.ex, r.set, r.w, r.reps, r.min, r.km, r.effort, find(r.ex)?.assisted ? 'yes' : '', r.src].map(cell).join(','))].join('\n');
+const parse = t => { const out = [[]]; let f = '', q = false; t = t.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { out[out.length - 1].push(f); f = ''; } else if (c === '\n') { out[out.length - 1].push(f); f = ''; out.push([]); } else f += c; }
+  out[out.length - 1].push(f); return out; };
+const importCSV = t => {
+  const [h, ...L] = parse(t); if (!COLS.slice(0, 4).every(c => h.includes(c))) return toast('That is not a workout log file');
+  let rows = []; const types = new Map(), breaks = [];
+  for (const l of L) { const o = Object.fromEntries(h.map((c, i) => [c, (l[i] || '').trim()])), c = o.type === 'Cardio';
+    if (o.source === 'break' && [o.date, o.effort].every(x => /^\d{4}-\d\d-\d\d$/.test(x))) { breaks.push([o.date, o.effort]); continue; }
+    if (!/^\d{4}-\d\d-\d\d$/.test(o.date) || !o.exercise || !(c || DAYS.includes(o.type))) continue;
+    if (o.source === 'exercise') { types.set(o.exercise, { name: o.exercise, day: o.type, assisted: o.assisted === 'yes', perSide: o.per_side === 'yes', remark: o.remark || '', small: o.small === 'yes' }); continue; }
+    const r = { date: o.date, type: o.type, ex: o.exercise, set: num(o.set_number) || 1, w: num(o.weight_kg), reps: num(o.reps), min: num(o.duration_min), km: num(o.distance_km), effort: o.effort, src: ['table', 'estimated'].includes(o.source) ? o.source : 'app' };
+    if (c ? !CARDIO[r.ex] || !r.min : r.w === null) continue;
+    rows.push(r); if (!c && r.ex !== OLD_PRESS && !types.has(r.ex)) types.set(r.ex, { name: r.ex, day: r.type, assisted: o.assisted === 'yes', perSide: false, small: false }); }
+  rows = tidyRows(rows);
+  if (!rows.length) return toast('No workouts found in that file');
+  const old = S;
+  // Old-table rows are replaced as a block. Anything logged in the app is kept.
+  const keep = rows.some(r => r.src !== 'app') ? S.rows.filter(r => r.src === 'app') : S.rows;
+  const k = r => [r.date, r.ex, r.set, r.type].join('|'), have = new Set(keep.map(k)), fresh = rows.filter(r => !have.has(k(r)));
+  S = { ...S, breaks: breaks.length ? breaks : S.breaks, rows: [...keep, ...fresh], exercises: [...S.exercises.map(e => ({ ...e, remark: e.remark || types.get(e.name)?.remark || '' })), ...[...types.values()].filter(e => !find(e.name)).map(e => ({ remark: '', ...e }))] };
+  if (!save()) { S = old; return; }
+  draw(); toast(fresh.length ? fresh.length + ' sets added' : 'Already up to date');
+};
+const picker = document.createElement('input'); picker.type = 'file'; picker.hidden = true; picker.id = 'picker'; document.body.append(picker);
+picker.onchange = async () => { const f = picker.files[0]; if (f) importCSV(await f.text()); picker.value = ''; };
+// History can also arrive as a link or pasted text: "#load/" + compressed CSV. Nothing after # is sent to a server.
+const unpack = async s => { const b = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+const loadText = async s => {
+  const m = s.match(/#load\/([\w-]+)/);
+  try { importCSV(m ? await unpack(m[1]) : s.trim()); } catch (e) { toast('That text is incomplete. Copy it again.'); }
+};
+let waiting = null;
+const takeLink = () => { if (!location.hash.startsWith('#load/')) return false; waiting = location.hash; history.replaceState(null, '', '#home'); return true; };
+const runLink = async () => { if (!waiting || !S.profile) return; const w = waiting; waiting = null; if (confirm('Add your workout history to this app?')) await loadText(w); };
+const paste = () => `${head('Paste data', 'settings')}<label for="paste">Paste the copied history here</label><textarea id="paste" rows="5" style="width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px"></textarea><button class="main" data-act="paste">Add to my log</button>`;
+const backup = async () => {
+  const f = new File([toCSV()], `workout-backup-${today()}.csv`, { type: 'text/csv' });
+  try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'Workout backup' });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); } }
+  catch (e) { if (e.name !== 'AbortError') toast('Backup failed. Try again.'); return; }
+  S.lastBackup = today(); save(); draw(); toast('Backup made');
+};
+
+// Sends the log to the owner's Google script, which adds it to Notion. The Notion key lives in that script, never here.
+let sending = false;
+const toNotion = async url => {
+  if (sending) return false;
+  sending = true; toast('Backing up to Notion…');
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 60000);
+  try {
+    const res = await fetch(url, { method: 'POST', body: JSON.stringify({ date: today(), csv: toCSV() }), signal: stop.signal });
+    const out = await res.json(); if (!out.ok) throw new Error(out.error || 'Notion refused the backup');
+    S.notion = url; S.lastBackup = today(); save(); toast('Backed up to Notion'); return true;
+  } catch (e) {
+    toast(!navigator.onLine ? 'You are offline. Try again later.' : e instanceof TypeError || e instanceof SyntaxError || e.name === 'AbortError' ? 'Could not reach your Google script' : e.message); return false;
+  } finally { clearTimeout(timer); sending = false; }
+};
+
+// ---------- Actions ----------
+const fail = m => { $('#err').textContent = m; };
+const arg = () => decodeURIComponent(location.hash.split('/').slice(1).join('/'));
+const renumber = (ex, d) => setsOn(ex, d).forEach((s, i) => { s.set = i + 1; });
+const ACT = {
+  profile() {
+    const p = { age: num($('#age').value), sex: $('#sex').value, weight: num($('#weight').value), height: num($('#height').value) };
+    if (!(p.age >= 13 && p.age <= 100)) return fail('Enter your age in years');
+    if (!(p.weight >= 30 && p.weight <= 250)) return fail('Enter your body weight in kg');
+    if (!(p.height >= 120 && p.height <= 230)) return fail('Enter your height in cm');
+    const first = !S.profile; S.profile = p; if (save()) { navigator.storage?.persist?.(); draw(); if (!first) toast('Saved'); runLink(); }
+  },
+  set() {
+    const ex = arg(), e = find(ex), w = num($('#w').value), reps = num($('#reps').value);
+    if (w === null || w < 0 || w > 600) return fail('Enter the weight in kg');
+    if (!Number.isInteger(reps) || reps < 1 || reps > 200) return fail('Enter the reps as a whole number');
+    const n = edit || setsOn(ex, date).length + 1, back = copyRows();
+    if (edit) Object.assign(setsOn(ex, date).find(s => s.set === edit), { w, reps, src: 'app' });
+    else S.rows.push({ date, type: e.day, ex, set: n, w, reps, src: 'app' });
+    edit = null; if (save()) { draw(); toast(`Set ${n} saved`, back); }
+  },
+  edit(b) { edit = +b.dataset.n; draw(); $('#w').scrollIntoView({ block: 'center' }); },
+  cancel() { edit = null; draw(); },
+  delset() { const back = copyRows(), ex = arg(), s = setsOn(ex, date).find(x => x.set === edit); S.rows = S.rows.filter(r => r !== s); renumber(ex, date); edit = null; save(); draw(); toast('Set deleted', back); },
+  undo() { if (!undoRows) return; S.rows = undoRows; edit = null; save(); draw(); toast('Undone'); },
+  hide() { const e = find(arg()); if (!confirm(`Remove the ${e.name} tile? Its history is kept.`)) return; e.hidden = true; save(); go('day/' + e.day); },
+  unhide(b) { const e = find(b.dataset.name); e.hidden = false; save(); go('day/' + e.day); },
+  addex() {
+    const name = $('#name').value.trim(), d = arg(); if (!name) return fail('Enter a name');
+    if (CARDIO[name] || S.exercises.some(e => e.name.toLowerCase() === name.toLowerCase())) return fail('You already have an exercise with that name');
+    S.exercises.push({ name, day: d, assisted: $('#assist').checked, perSide: $('#side').checked, small: $('#small').checked, remark: '' }); save(); go('day/' + d);
+  },
+  cardio() {
+    const min = num($('#min').value), km = num($('#km').value); if (!(min > 0 && min <= 600)) return fail('Enter rough minutes');
+    if ($('#km').value.trim() && !(km > 0 && km < 500)) return fail('Enter the distance in km, or leave it empty');
+    const back = copyRows(), ex = arg(), set = Math.max(0, ...S.rows.filter(r => r.ex === ex && r.date === date).map(r => r.set)) + 1;
+    S.rows.push({ date, type: 'Cardio', ex, set, min, km, effort: $('[data-effort][aria-pressed=true]').dataset.effort, src: 'app' });
+    if (save()) { go('cardio'); toast(ex + ' saved', back); }
+  },
+  delworkout(b) {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; return; }
+    const back = copyRows(); S.rows = S.rows.filter(x => !(x.date === chosen && x.type === b.dataset.type)); save(); draw(); toast('Deleted', back);
+  },
+  delcardio(b) { if (!confirm('Delete this cardio entry?')) return; S.rows.splice(+b.dataset.n, 1); save(); draw(); },
+  delday(b) { if (!confirm(`Delete everything logged on ${nice(b.dataset.d)}?`)) return; S.rows = S.rows.filter(r => !(r.date === b.dataset.d && r.src === 'app')); save(); draw(); toast('Day deleted'); },
+  wipe() { if (!confirm('Delete your details and every workout on this phone? This cannot be undone without a backup.')) return; try { localStorage.removeItem(KEY); } catch (e) {} location.hash = ''; location.reload(); },
+  async notion() { if (await toNotion(S.notion)) draw(); },
+  async connect() {
+    const url = $('#url').value.trim(); if (!/^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(url)) return fail('That is not a web app URL ending in /exec');
+    fail(''); if (await toNotion(url)) go('settings'); else if ($('#err')) fail('Not connected yet. ' + $('#toast').textContent);
+  },
+  unlink() { S.notion = ''; save(); go('settings'); },
+  async paste() { const v = $('#paste').value; if (!v.trim()) return toast('Nothing pasted yet'); await loadText(v); if (S.rows.length) go('home'); },
+  backup, import() { picker.click(); },
+  async install() { const e = installEvt; installEvt = null; e.prompt(); await e.userChoice; draw(); },
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  const press = a => document.querySelectorAll(`[data-${a}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (d.go) go(d.go); else if (d.act) ACT[d.act](b);
+  else if (d.step) { const i = $('#' + d.step), v = (num(i.value) || 0) + +d.by; i.value = +Math.max(d.step === 'reps' ? 1 : 0, v).toFixed(2); }
+  else if (d.min) { press('min'); $('#min').value = d.min; } else if (d.effort) press('effort');
+  else if (d.metric) { metric = d.metric; draw(); }
+  else if (d.kind) { kind = d.kind; charts(true); } else if (d.view) { view = d.view; charts(true); } else if (d.day) { chosen = d.day; charts(); }
+  else if (d.move) { month = new Date(month.getFullYear(), month.getMonth() + +d.move, 1); chosen = null; charts(); }
+  else if (d.month) { month = new Date(month.getFullYear(), +d.month, 1); view = 'cal'; chosen = null; charts(); }
+});
+document.addEventListener('change', ev => { if (ev.target.id === 'date') { date = ev.target.value && ev.target.value <= today() ? ev.target.value : today(); datePicked = date !== today(); draw(); } });
+document.addEventListener('input', ev => { if (ev.target.id === 'remark') { find(arg()).remark = ev.target.value.trim(); save(); } if (ev.target.id === 'min') document.querySelectorAll('[data-min]').forEach(x => x.setAttribute('aria-pressed', x.dataset.min === ev.target.value)); });
+
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (location.hash === '#settings') draw(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+takeLink(); draw(); runLink();
+}
+</script>
+</body>
+</html>
